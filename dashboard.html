@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #F3F6FD;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --white: #FFFFFF;
+            --primary-blue: #3B82F6;
+            --accent-purple: #8B5CF6;
+            --accent-green: #10B981;
+            --accent-orange: #F59E0B;
+            --accent-red: #EF4444;
+            --sidebar-width: 260px;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --border-radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--white);
+            height: 100%;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #E2E8F0;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 1.4rem; font-weight: 800; color: var(--text-primary);
+            margin-bottom: 3rem;
+        }
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #A855F7, #EC4899);
+            border-radius: 10px; display: grid; place-items: center; color: white; font-size: 1.2rem;
+        }
+
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 12px;
+            color: var(--text-secondary); font-weight: 600;
+            cursor: pointer; transition: all 0.2s; text-decoration: none;
+        }
+        .nav-item.active {
+            background-color: var(--primary-blue); color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .nav-item:hover:not(.active) { background-color: #F1F5F9; color: var(--text-primary); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1; overflow-y: auto; padding: 2rem 3rem;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem;
+        }
+        .welcome-text h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .welcome-text p { color: var(--text-secondary); font-size: 0.95rem; }
+        
+        .user-actions { display: flex; gap: 1rem; align-items: center; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 50%; background: white;
+            display: grid; place-items: center; color: var(--text-secondary);
+            cursor: pointer; border: 1px solid #E2E8F0;
+        }
+        .profile-pic {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #A855F7; color: white; display: grid; place-items: center; font-weight: 700;
+        }
+
+        /* --- STATS CARDS --- */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--white); padding: 1.5rem; border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow); display: flex; flex-direction: column;
+            justify-content: space-between; height: 140px; position: relative;
+        }
+        .stat-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .stat-icon {
+            width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font-size: 1.5rem;
+        }
+        .blue-icon { background: #DBEAFE; color: var(--primary-blue); }
+        .purple-icon { background: #F3E8FF; color: var(--accent-purple); }
+        .green-icon { background: #D1FAE5; color: var(--accent-green); }
+        .orange-icon { background: #FEF3C7; color: var(--accent-orange); }
+
+        .badge {
+            padding: 4px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+            background: #DCFCE7; color: #166534;
+        }
+        .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin-top: auto; }
+        .stat-label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; }
+
+        /* --- MIDDLE SECTION --- */
+        .middle-section {
+            display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2.5rem;
+        }
+        
+        .graph-card {
+            background: var(--white); border-radius: var(--border-radius);
+            padding: 1.5rem; box-shadow: var(--card-shadow); display: flex; flex-direction: column;
+        }
+        .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .section-subtitle { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem; }
+        
+        .chart-container { position: relative; flex-grow: 1; width: 100%; height: 250px; }
+
+        .leaderboard-card {
+            background: var(--white); border-radius: var(--border-radius);
+            padding: 1.5rem; box-shadow: var(--card-shadow);
+        }
+        .leader-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+        .leader-row {
+            display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px;
+        }
+        .leader-row.highlight { background: #EFF6FF; border: 1px solid #BFDBFE; }
+        
+        .rank-icon { width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.2rem; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: #CBD5E1; color: white; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+        .leader-info { flex: 1; }
+        .leader-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+        .leader-pts { font-size: 0.8rem; color: var(--text-secondary); }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #E2E8F0; }
+        .status-dot.online { background: #FACC15; }
+
+        /* --- RECENT QUIZZES (UPDATED TO CARDS) --- */
+        .recent-section-header {
+            margin-bottom: 1.5rem;
+        }
+        
+        /* Grid Layout for Recent Cards */
+        .recent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* The Card Style (Inherited and Adapted from Quizzes.html) */
+        .quiz-card {
+            background: var(--white);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.2s;
+            border: 1px solid #F1F5F9;
+        }
+        .quiz-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+
+        /* Gradients */
+        .grad-blue { background: linear-gradient(135deg, #0EA5E9, #0284C7); }
+        .grad-pink { background: linear-gradient(135deg, #D946EF, #C026D3); }
+        .grad-green { background: linear-gradient(135deg, #22C55E, #16A34A); }
+        .grad-orange { background: linear-gradient(135deg, #F97316, #EA580C); }
+
+        .card-header {
+            height: 100px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: white;
+        }
+
+        .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .category-badge {
+            background: rgba(255,255,255,0.25);
+            backdrop-filter: blur(4px);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .time-badge {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 500;
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-align: right;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card-body { padding: 1.2rem 1.5rem; }
+        
+        .quiz-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            line-height: 1.4;
+            height: 2.8em; /* 2 lines max */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Progress Bar inside Card */
+        .card-progress-bg {
+            height: 6px;
+            background: #F1F5F9;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        .card-progress-fill { height: 100%; border-radius: 3px; }
+
+        /* Stats in Card */
+        .card-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #F1F5F9;
+            margin-bottom: 1rem;
+        }
+        .stat-item { display: flex; align-items: center; gap: 6px; }
+        .success-text { color: var(--accent-green); }
+        .error-text { color: var(--accent-red); }
+
+        /* Footer Action */
+        .card-footer-action {
+            display: flex;
+            justify-content: flex-end;
+        }
+        .review-btn {
+            background: transparent;
+            color: var(--primary-blue);
+            border: 1px solid var(--primary-blue);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .review-btn:hover { background: #EFF6FF; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">Q</div>
+            QuizMaster
+        </div>
+        <ul class="nav-menu">
+            <li><a href="#" class="nav-item active"><span>📊</span> Overview</a></li>
+            <li><a href="quizes.html" class="nav-item"><span>🧩</span> Quizzes</a></li>
+            <li><a href="leadersboard.html" class="nav-item"><span>🏆</span> Leaderboard</a></li>
+            <li><a href="#" class="nav-item"><span>⚙️</span> Settings</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="header">
+            <div class="welcome-text">
+                <h1>Welcome back, Alex! 👋</h1>
+                <p>Here's your quiz performance overview</p>
+            </div>
+            <div class="user-actions">
+                <div class="icon-btn">🔔</div>
+                <div class="icon-btn">⚙️</div>
+                <div class="profile-pic">JA</div>
+            </div>
+        </header>
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon blue-icon">🏆</div>
+                    <div class="badge">+12%</div>
+                </div>
+                <div>
+                    <div class="stat-value">47</div>
+                    <div class="stat-label">Quizzes Completed</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon purple-icon">🎯</div>
+                    <div class="badge">+5%</div>
+                </div>
+                <div>
+                    <div class="stat-value">85%</div>
+                    <div class="stat-label">Average Score</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon green-icon">📈</div>
+                    <div class="badge">+2%</div>
+                </div>
+                <div>
+                    <div class="stat-value">92%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon orange-icon">🎗️</div>
+                    <div class="badge">+20</div>
+                </div>
+                <div>
+                    <div class="stat-value">2,847</div>
+                    <div class="stat-label">Total Points</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="middle-section">
+            <div class="graph-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 class="section-title">Performance This Week</h3>
+                        <p class="section-subtitle">Your quiz scores over the last 7 days</p>
+                    </div>
+                    <select style="border:none; background:transparent; font-size:0.85rem; color:#64748B; cursor:pointer; font-weight:600; outline:none;">
+                        <option>Last 7 Days</option>
+                        <option>Last Month</option>
+                    </select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="leaderboard-card">
+                <h3 class="section-title">Leaderboard</h3>
+                <p class="section-subtitle">Top performers this month</p>
+                <div class="leader-list">
+                    <div class="leader-row">
+                        <div class="rank-icon">🥇</div>
+                        <div class="avatar" style="background:#F59E0B">LO</div>
+                        <div class="leader-info">
+                            <div class="leader-name">Lokesh</div>
+                            <div class="leader-pts">3,245 pts</div>
+                        </div>
+                        <div class="status-dot online"></div>
+                    </div>
+                    <div class="leader-row">
+                        <div class="rank-icon">🥈</div>
+                        <div class="avatar" style="background:#94A3B8">HA</div>
+                        <div class="leader-info">
+                            <div class="leader-name">Hareesh</div>
+                            <div class="leader-pts">3,180 pts</div>
+                        </div>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div class="leader-row">
+                        <div class="rank-icon">🥉</div>
+                        <div class="avatar" style="background:#F97316">GA</div>
+                        <div class="leader-info">
+                            <div class="leader-name">Ganesh</div>
+                            <div class="leader-pts">3,042 pts</div>
+                        </div>
+                        <div class="status-dot online"></div>
+                    </div>
+                    <div class="leader-row highlight">
+                        <div class="rank-icon" style="font-size:0.9rem; font-weight:700; width:32px;">4</div>
+                        <div class="avatar" style="background:#3B82F6">JA</div>
+                        <div class="leader-info">
+                            <div class="leader-name" style="color:#2563EB">Jaswanth (You)</div>
+                            <div class="leader-pts">2,847 pts</div>
+                        </div>
+                    </div>
+                    <div class="leader-row">
+                        <div class="rank-icon" style="font-size:0.9rem; font-weight:700; width:32px;">5</div>
+                        <div class="avatar" style="background:#A855F7">TA</div>
+                        <div class="leader-info">
+                            <div class="leader-name">Tameem</div>
+                            <div class="leader-pts">2,765 pts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="recent-section-header">
+            <h3 class="section-title">Recent Quizzes</h3>
+            <p class="section-subtitle">Your latest quiz attempts</p>
+        </section>
+
+        <div class="recent-grid">
+            
+            <div class="quiz-card">
+                <div class="card-header grad-blue">
+                    <div class="card-top-row">
+                        <span class="category-badge">Programming</span>
+                        <span class="time-badge">🕒 2 hrs ago</span>
+                    </div>
+                    <div class="score-display">92%</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Advanced JavaScript Concepts</h3>
+                    <div class="card-progress-bg">
+                        <div class="card-progress-fill" style="width: 92%; background: #3B82F6;"></div>
+                    </div>
+                    <div class="card-stats">
+                        <span class="stat-item success-text">✔ 18 Correct</span>
+                        <span class="stat-item error-text">✘ 2 Incorrect</span>
+                    </div>
+                    <div class="card-footer-action">
+                        <button class="review-btn">Review Answers</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-pink">
+                    <div class="card-top-row">
+                        <span class="category-badge">History</span>
+                        <span class="time-badge">🕒 1 day ago</span>
+                    </div>
+                    <div class="score-display">85%</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">World History: Renaissance Era</h3>
+                    <div class="card-progress-bg">
+                        <div class="card-progress-fill" style="width: 85%; background: #D946EF;"></div>
+                    </div>
+                    <div class="card-stats">
+                        <span class="stat-item success-text">✔ 13 Correct</span>
+                        <span class="stat-item error-text">✘ 2 Incorrect</span>
+                    </div>
+                    <div class="card-footer-action">
+                        <button class="review-btn" style="color:#C026D3; border-color:#C026D3">Review Answers</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-green">
+                    <div class="card-top-row">
+                        <span class="category-badge">Science</span>
+                        <span class="time-badge">🕒 2 days ago</span>
+                    </div>
+                    <div class="score-display">78%</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">General Science Quiz</h3>
+                    <div class="card-progress-bg">
+                        <div class="card-progress-fill" style="width: 78%; background: #22C55E;"></div>
+                    </div>
+                    <div class="card-stats">
+                        <span class="stat-item success-text">✔ 19 Correct</span>
+                        <span class="stat-item error-text">✘ 6 Incorrect</span>
+                    </div>
+                    <div class="card-footer-action">
+                        <button class="review-btn" style="color:#16A34A; border-color:#16A34A">Review Answers</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-orange">
+                    <div class="card-top-row">
+                        <span class="category-badge">Literature</span>
+                        <span class="time-badge">🕒 3 days ago</span>
+                    </div>
+                    <div class="score-display">88%</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">English Literature Classics</h3>
+                    <div class="card-progress-bg">
+                        <div class="card-progress-fill" style="width: 88%; background: #F97316;"></div>
+                    </div>
+                    <div class="card-stats">
+                        <span class="stat-item success-text">✔ 16 Correct</span>
+                        <span class="stat-item error-text">✘ 2 Incorrect</span>
+                    </div>
+                    <div class="card-footer-action">
+                        <button class="review-btn" style="color:#EA580C; border-color:#EA580C">Review Answers</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)');
+        gradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Score',
+                    data: [75, 82, 78, 88, 85, 92, 90],
+                    borderColor: '#3B82F6',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: '#3B82F6',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { borderDash: [5, 5] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

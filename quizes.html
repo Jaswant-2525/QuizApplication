@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Quizzes - QuizMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F3F6FD;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --white: #FFFFFF;
+            --primary-blue: #3B82F6;
+            --sidebar-width: 260px;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --border-radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR (Consistent with Dashboard) --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--white);
+            height: 100%;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #E2E8F0;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 3rem;
+        }
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #A855F7, #EC4899);
+            border-radius: 10px;
+            display: grid; place-items: center; color: white; font-size: 1.2rem;
+        }
+
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 12px;
+            color: var(--text-secondary); font-weight: 600;
+            cursor: pointer; transition: all 0.2s; text-decoration: none;
+        }
+        .nav-item.active {
+            background-color: var(--primary-blue); color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .nav-item:hover:not(.active) { background-color: #F1F5F9; color: var(--text-primary); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem 3rem;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 2rem;
+        }
+        .page-title h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .page-title p { color: var(--text-secondary); }
+
+        .user-actions { display: flex; gap: 1rem; align-items: center; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 50%; background: white;
+            display: grid; place-items: center; color: var(--text-secondary);
+            cursor: pointer; border: 1px solid #E2E8F0;
+        }
+        .profile-pic {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #A855F7; color: white; display: grid; place-items: center; font-weight: 700;
+        }
+
+        /* --- QUIZ GRID --- */
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            padding-bottom: 2rem;
+        }
+
+        .quiz-card {
+            background: var(--white);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.2s;
+            border: 1px solid #F1F5F9;
+        }
+        .quiz-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+
+        /* Card Header with Gradients */
+        .card-header {
+            height: 120px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: white;
+        }
+        
+        /* Specific Gradients from Screenshot */
+        .grad-blue { background: linear-gradient(135deg, #0EA5E9, #0284C7); }
+        .grad-pink { background: linear-gradient(135deg, #D946EF, #C026D3); }
+        .grad-green { background: linear-gradient(135deg, #22C55E, #16A34A); }
+        .grad-orange { background: linear-gradient(135deg, #F97316, #EA580C); }
+        .grad-darkblue { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+        .grad-red { background: linear-gradient(135deg, #EF4444, #DC2626); }
+
+        .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .category-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .difficulty-badge {
+            background: white;
+            color: #333;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .rating { font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        
+        /* Card Body */
+        .card-body { padding: 1.5rem; }
+        
+        .quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.8rem; color: var(--text-primary); line-height: 1.4; }
+        .quiz-desc { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.2rem; line-height: 1.5; height: 40px; overflow: hidden; }
+        
+        .meta-info {
+            display: flex; gap: 15px;
+            font-size: 0.8rem; color: var(--text-secondary);
+            font-weight: 500; margin-bottom: 1.5rem;
+        }
+        .meta-item { display: flex; align-items: center; gap: 6px; }
+
+        .card-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-top: 1rem;
+            border-top: 1px solid #F1F5F9;
+        }
+        
+        .people-taken { font-size: 0.8rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+        
+        .start-btn {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .start-btn:hover { background: #2563EB; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">Q</div>
+            QuizMaster
+        </div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html" class="nav-item">
+                <span>📊</span> Overview
+            </a></li>
+            <li><a href="quizes.html" class="nav-item active">
+                <span>🧩</span> Quizzes
+            </a></li>
+            <li><a href="leadersboard.html" class="nav-item">
+                <span>🏆</span> Leaderboard
+            </a></li>
+            <li><a href="#" class="nav-item">
+                <span>⚙️</span> Settings
+            </a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        <header class="header">
+            <div class="page-title">
+                <h1>Available Quizzes</h1>
+                <p>Choose a quiz to test your knowledge</p>
+            </div>
+            <div class="user-actions">
+                <div class="icon-btn">🔔</div>
+                <div class="icon-btn">⚙️</div>
+                <div class="profile-pic">AJ</div>
+            </div>
+        </header>
+
+        <div class="quiz-grid">
+            
+            <div class="quiz-card">
+                <div class="card-header grad-blue">
+                    <div class="card-top-row">
+                        <span class="category-badge">Programming</span>
+                        <span class="difficulty-badge" style="color:#0284C7">Intermediate</span>
+                    </div>
+                    <div class="rating">⭐ 4.8</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Python Programming Fundamentals</h3>
+                    <p class="quiz-desc">Test your knowledge of Python basics, data structures, and OOP concepts.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 30 Questions</span>
+                        <span class="meta-item">⏱️ 45 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 1,243 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-pink">
+                    <div class="card-top-row">
+                        <span class="category-badge">History</span>
+                        <span class="difficulty-badge" style="color:#C026D3">Easy</span>
+                    </div>
+                    <div class="rating">⭐ 4.6</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Ancient Civilizations</h3>
+                    <p class="quiz-desc">Explore the history of ancient Egypt, Greece, and Rome.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 20 Questions</span>
+                        <span class="meta-item">⏱️ 30 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 892 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-green">
+                    <div class="card-top-row">
+                        <span class="category-badge">Science</span>
+                        <span class="difficulty-badge" style="color:#16A34A">Hard</span>
+                    </div>
+                    <div class="rating">⭐ 4.9</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Quantum Physics Basics</h3>
+                    <p class="quiz-desc">Introduction to quantum mechanics and modern physics concepts.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 25 Questions</span>
+                        <span class="meta-item">⏱️ 40 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 567 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-orange">
+                    <div class="card-top-row">
+                        <span class="category-badge">Business</span>
+                        <span class="difficulty-badge" style="color:#EA580C">Intermediate</span>
+                    </div>
+                    <div class="rating">⭐ 4.7</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Digital Marketing Strategies</h3>
+                    <p class="quiz-desc">Learn about SEO, social media, and content marketing fundamentals.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 22 Questions</span>
+                        <span class="meta-item">⏱️ 25 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 1,456 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-darkblue">
+                    <div class="card-top-row">
+                        <span class="category-badge">Programming</span>
+                        <span class="difficulty-badge" style="color:#2563EB">Hard</span>
+                    </div>
+                    <div class="rating">⭐ 4.9</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Data Structures & Algorithms</h3>
+                    <p class="quiz-desc">Master essential DSA concepts for technical interviews and efficiency.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 15 Questions</span>
+                        <span class="meta-item">⏱️ 60 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 2,134 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="card-header grad-red">
+                    <div class="card-top-row">
+                        <span class="category-badge">Arts</span>
+                        <span class="difficulty-badge" style="color:#DC2626">Easy</span>
+                    </div>
+                    <div class="rating">⭐ 4.5</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="quiz-title">Art History: Modern Era</h3>
+                    <p class="quiz-desc">Explore modern art movements from Impressionism to Contemporary.</p>
+                    <div class="meta-info">
+                        <span class="meta-item">❓ 18 Questions</span>
+                        <span class="meta-item">⏱️ 25 min</span>
+                    </div>
+                    <div class="card-footer">
+                        <span class="people-taken">👥 678 taken</span>
+                        <button class="start-btn">Start Quiz ▶</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

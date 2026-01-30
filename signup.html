@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizVerse - Sign Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <div class="glass-container">
+        
+        <div class="brand-header">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#db2777"/>
+            </svg>
+            <h2 class="brand-text">QUIZVERSE</h2>
+        </div>
+
+        <form action="/signup_endpoint" method="POST">
+            <h1 class="form-title">Create Account</h1>
+            <p class="form-subtitle">Join the community and start quizzing.</p>
+
+            <div class="input-group">
+                <input type="text" id="fullname" required placeholder=" " class="glass-input">
+                <label for="fullname" class="floating-label">Full Name</label>
+            </div>
+
+            <div class="input-group">
+                <input type="email" id="email" required placeholder=" " class="glass-input">
+                <label for="email" class="floating-label">Email Address</label>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="password" required placeholder=" " class="glass-input">
+                <label for="password" class="floating-label">Password (Min 8 chars)</label>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="confirm_password" required placeholder=" " class="glass-input">
+                <label for="confirm_password" class="floating-label">Confirm Password</label>
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Create Account
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Already have an account? <a href="login.html">Log In</a>
+        </div>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Studio - Pegasus Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient-start: #ffffff;
+            --bg-gradient-end: #fce7f3;
+            
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            
+            --text-primary: #1e293b; 
+            --text-secondary: #64748b;
+            
+            --accent-primary: #db2777; /* Pink */
+            --accent-secondary: #4f46e5; /* Indigo */
+            --success: #10b981;
+            --danger: #ef4444;
+            
+            --shadow-float: 0 10px 30px -5px rgba(236, 72, 153, 0.15);
+            --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s ease; }
+
+        body {
+            background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding-bottom: 120px; /* Space for FAB */
+        }
+
+        /* --- AMBIENT BACKGROUND --- */
+        .ambient-blob {
+            position: fixed; border-radius: 50%; filter: blur(80px); z-index: -1; opacity: 0.6;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: #fce7f3; } 
+        .blob-2 { bottom: -10%; right: -5%; width: 40vw; height: 40vw; background: #e0e7ff; }
+
+        /* --- HEADER --- */
+        .glass-nav {
+            position: sticky; top: 15px; z-index: 100;
+            width: 95%; max-width: 1200px; margin: 0 auto;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid white;
+            border-radius: 16px;
+            padding: 0.8rem 1.5rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: var(--shadow-card);
+        }
+
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.2rem;
+            color: var(--accent-primary);
+        }
+
+        .btn-publish {
+            background: var(--text-primary); color: white;
+            padding: 8px 20px; border-radius: 30px; border: none; font-weight: 700;
+            cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .btn-publish:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.15); }
+
+        /* --- MAIN EDITOR CONTAINER --- */
+        .editor-container {
+            max-width: 800px; margin: 30px auto; padding: 0 1rem;
+            display: flex; flex-direction: column; gap: 2rem;
+        }
+
+        /* 1. Meta Card (Title, Desc, Settings) */
+        .meta-card {
+            background: white; border-radius: 24px; padding: 2rem;
+            box-shadow: var(--shadow-float); border: 1px solid white;
+        }
+        
+        .title-input {
+            width: 100%; border: none; background: transparent;
+            font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800;
+            color: var(--text-primary); outline: none; margin-bottom: 1rem;
+            border-bottom: 2px solid transparent;
+        }
+        .title-input:focus { border-bottom-color: var(--accent-primary); }
+        .title-input::placeholder { color: #cbd5e1; }
+
+        /* IMPROVED DESCRIPTION BOX */
+        .desc-box-wrapper {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+            padding: 1rem; margin-bottom: 2rem; transition: border 0.2s;
+        }
+        .desc-box-wrapper:focus-within { border-color: var(--accent-secondary); background: white; }
+        
+        .desc-label {
+            display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+            color: var(--text-secondary); margin-bottom: 0.5rem; letter-spacing: 0.5px;
+        }
+        
+        .desc-input {
+            width: 100%; border: none; background: transparent;
+            font-size: 1rem; color: var(--text-primary); outline: none; resize: none;
+            line-height: 1.5; min-height: 60px;
+        }
+
+        /* DIFFICULTY SELECTOR */
+        .difficulty-wrapper { margin-bottom: 2rem; }
+        .difficulty-options {
+            display: flex; gap: 10px; background: #f1f5f9; padding: 5px; border-radius: 12px; width: fit-content;
+        }
+        .diff-btn {
+            border: none; background: transparent; padding: 8px 24px; border-radius: 8px;
+            font-weight: 600; color: var(--text-secondary); cursor: pointer; font-size: 0.9rem;
+        }
+        /* Active States */
+        .diff-btn.active[data-level="Easy"] { background: white; color: var(--success); box-shadow: var(--shadow-card); }
+        .diff-btn.active[data-level="Intermediate"] { background: white; color: var(--accent-secondary); box-shadow: var(--shadow-card); }
+        .diff-btn.active[data-level="Hard"] { background: white; color: var(--danger); box-shadow: var(--shadow-card); }
+
+        /* GRID for Date/Time */
+        .settings-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+        }
+        .input-group label {
+            display: block; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px;
+        }
+        .styled-input {
+            width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px;
+            font-family: inherit; color: var(--text-primary); outline: none;
+            background: #fff;
+        }
+        .styled-input:focus { border-color: var(--accent-primary); }
+
+        /* --- QUESTION CARD --- */
+        .q-card {
+            background: white; border-radius: 20px; padding: 2rem;
+            box-shadow: var(--shadow-card); border: 1px solid rgba(0,0,0,0.05);
+            position: relative; animation: slideUp 0.4s ease-out;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .q-header { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; }
+        
+        .q-num {
+            width: 32px; height: 32px; background: var(--accent-primary); color: white;
+            border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+        }
+        
+        .q-input-text {
+            flex: 1; border: none; background: #f8fafc; padding: 14px; border-radius: 12px;
+            font-size: 1.05rem; font-weight: 600; outline: none; transition: 0.2s;
+        }
+        .q-input-text:focus { background: white; box-shadow: 0 0 0 2px var(--accent-secondary); }
+
+        /* --- OPTIONS & CORRECT ANSWER UI --- */
+        .opt-list { display: flex; flex-direction: column; gap: 12px; }
+        
+        .opt-row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 12px; border-radius: 12px; border: 1px solid transparent;
+            transition: all 0.2s; background: white;
+        }
+        
+        /* Highlight for Correct Row */
+        .opt-row.is-correct {
+            background: #ecfdf5; border-color: var(--success); box-shadow: 0 4px 10px rgba(16, 185, 129, 0.1);
+        }
+
+        .opt-text {
+            flex: 1; border: none; border-bottom: 1px solid #e2e8f0; padding: 8px;
+            font-size: 1rem; outline: none; background: transparent;
+        }
+        .opt-text:focus { border-bottom-color: var(--accent-secondary); }
+
+        /* The "Mark Correct" Toggle */
+        .correct-toggle {
+            cursor: pointer; display: flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 20px; background: #f1f5f9;
+            color: var(--text-secondary); font-size: 0.75rem; font-weight: 700;
+            border: 1px solid transparent; transition: 0.2s;
+        }
+        .correct-toggle:hover { background: #e2e8f0; }
+        
+        /* Active Toggle State */
+        .radio-hidden:checked + .correct-toggle {
+            background: var(--success); color: white; border-color: var(--success);
+        }
+        .radio-hidden:checked + .correct-toggle::before { content: '✓'; font-size: 0.8rem; }
+        .radio-hidden:checked + .correct-toggle span { display: inline; }
+        
+        /* Hide native radio */
+        .radio-hidden { display: none; }
+
+        .del-opt {
+            color: #cbd5e1; cursor: pointer; font-size: 1.2rem; padding: 0 8px;
+        }
+        .del-opt:hover { color: var(--danger); }
+
+        /* --- CARD FOOTER --- */
+        .q-footer {
+            margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #f1f5f9;
+            display: flex; justify-content: space-between;
+        }
+        .add-link { color: var(--accent-secondary); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+        .add-link:hover { text-decoration: underline; }
+        
+        .del-card { color: var(--text-secondary); font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .del-card:hover { color: var(--danger); }
+
+        /* --- FAB --- */
+        .fab-container { position: fixed; bottom: 30px; right: 30px; z-index: 900; }
+        .fab {
+            width: 64px; height: 64px; background: var(--accent-primary); color: white;
+            border-radius: 50%; border: none; font-size: 2rem; cursor: pointer;
+            box-shadow: 0 8px 25px rgba(219, 39, 119, 0.4); transition: transform 0.2s;
+            display: grid; place-items: center;
+        }
+        .fab:hover { transform: scale(1.1) rotate(90deg); }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .settings-grid { grid-template-columns: 1fr; gap: 1rem; }
+            .editor-container { padding: 0 10px; margin-top: 20px; }
+            .meta-card, .q-card { padding: 1.5rem; }
+            .glass-nav { padding: 0.8rem 1rem; }
+            .nav-brand span { display: none; } /* Hide text logo on tiny screens */
+            .btn-publish span { display: none; } /* Hide "Publish" text, keep icon */
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+
+    <nav class="glass-nav">
+        <div class="nav-brand">
+            <span style="font-size:1.5rem;">✏️</span>
+            <span>CREATE QUIZ</span>
+        </div>
+        <button class="btn-publish" onclick="publishQuiz()">
+            <span>🚀</span> Publish Quiz
+        </button>
+    </nav>
+
+    <div class="editor-container">
+
+        <div class="meta-card">
+            <input type="text" class="title-input" id="quizTitle" placeholder="Untitled Quiz Name">
+            
+            <div class="desc-box-wrapper">
+                <label class="desc-label">Quiz Description</label>
+                <textarea class="desc-input" id="quizDesc" placeholder="Enter instructions, syllabus covered, or any notes for students..."></textarea>
+            </div>
+
+            <div class="difficulty-wrapper">
+                <label class="desc-label">Difficulty Level</label>
+                <div class="difficulty-options" id="diffSelector">
+                    <button class="diff-btn active" data-level="Easy" onclick="setDifficulty('Easy')">Easy</button>
+                    <button class="diff-btn" data-level="Intermediate" onclick="setDifficulty('Intermediate')">Intermediate</button>
+                    <button class="diff-btn" data-level="Hard" onclick="setDifficulty('Hard')">Hard</button>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <div class="input-group">
+                    <label>Start Date & Time</label>
+                    <input type="datetime-local" class="styled-input" id="startTime">
+                </div>
+                <div class="input-group">
+                    <label>End Date & Time</label>
+                    <input type="datetime-local" class="styled-input" id="endTime">
+                </div>
+            </div>
+        </div>
+
+        <div id="questionsStack" style="display: flex; flex-direction: column; gap: 2rem;">
+            </div>
+
+    </div>
+
+    <div class="fab-container">
+        <button class="fab" onclick="addQuestionCard()">+</button>
+    </div>
+
+    <script>
+        let questionCount = 0;
+        let selectedDifficulty = 'Easy';
+
+        window.onload = function() {
+            // Set Default Times
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('startTime').value = now.toISOString().slice(0,16);
+            
+            // Add first question
+            addQuestionCard();
+        };
+
+        // --- DIFFICULTY LOGIC ---
+        function setDifficulty(level) {
+            selectedDifficulty = level;
+            // Visual Update
+            document.querySelectorAll('.diff-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.diff-btn[data-level="${level}"]`).classList.add('active');
+        }
+
+        // --- QUESTION CARD LOGIC ---
+        function addQuestionCard() {
+            questionCount++;
+            const container = document.getElementById('questionsStack');
+            
+            const card = document.createElement('div');
+            card.className = 'q-card';
+            card.id = `card-${questionCount}`;
+            
+            card.innerHTML = `
+                <div class="q-header">
+                    <div class="q-num">${questionCount}</div>
+                    <input type="text" class="q-input-text" placeholder="Type your question here..." id="q-txt-${questionCount}">
+                </div>
+
+                <div class="opt-list" id="opt-list-${questionCount}">
+                    ${createOptionHTML(questionCount, 1)}
+                    ${createOptionHTML(questionCount, 2)}
+                </div>
+
+                <div class="q-footer">
+                    <div class="add-link" onclick="addOption(${questionCount})">+ Add Option</div>
+                    <div class="del-card" onclick="removeCard(${questionCount})">🗑️ Delete Question</div>
+                </div>
+            `;
+            
+            container.appendChild(card);
+            
+            // Scroll & Focus
+            setTimeout(() => {
+                document.getElementById(`q-txt-${questionCount}`).focus();
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function createOptionHTML(qId, optIdx) {
+            const uid = Math.random().toString(36).substr(2, 9);
+            return `
+                <div class="opt-row" id="row-${uid}">
+                    <input type="text" class="opt-text" placeholder="Option ${optIdx || ''}">
+                    
+                    <label>
+                        <input type="radio" name="correct-${qId}" class="radio-hidden" onchange="highlightRow(this)">
+                        <div class="correct-toggle">
+                            <span>Correct Answer</span>
+                        </div>
+                    </label>
+
+                    <div class="del-opt" onclick="removeOption('${uid}')">✕</div>
+                </div>
+            `;
+        }
+
+        function addOption(qId) {
+            const list = document.getElementById(`opt-list-${qId}`);
+            const div = document.createElement('div');
+            div.innerHTML = createOptionHTML(qId, '');
+            list.appendChild(div.firstElementChild);
+        }
+
+        function highlightRow(radio) {
+            // 1. Remove 'is-correct' from all siblings
+            const container = radio.closest('.opt-list');
+            container.querySelectorAll('.opt-row').forEach(row => row.classList.remove('is-correct'));
+            
+            // 2. Add 'is-correct' to current row
+            const row = radio.closest('.opt-row');
+            row.classList.add('is-correct');
+        }
+
+        function removeOption(uid) {
+            const row = document.getElementById(`row-${uid}`);
+            if(row) row.remove();
+        }
+
+        function removeCard(id) {
+            const card = document.getElementById(`card-${id}`);
+            if(document.querySelectorAll('.q-card').length > 1) {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(10px)';
+                setTimeout(() => card.remove(), 300);
+            } else {
+                alert("You need at least one question.");
+            }
+        }
+
+        function publishQuiz() {
+            const title = document.getElementById('quizTitle').value;
+            const start = document.getElementById('startTime').value;
+            const end = document.getElementById('endTime').value;
+
+            if(!title) { alert("Please give your quiz a title."); return; }
+
+            // Harvest Data
+            let questions = [];
+            const cards = document.querySelectorAll('.q-card');
+            
+            cards.forEach((card, index) => {
+                const qText = card.querySelector('.q-input-text').value;
+                const optRows = card.querySelectorAll('.opt-row');
+                let options = [];
+                let correctIdx = -1;
+
+                optRows.forEach((row, i) => {
+                    const txt = row.querySelector('.opt-text').value;
+                    const isCorrect = row.querySelector('.radio-hidden').checked;
+                    if(txt) options.push(txt);
+                    if(isCorrect) correctIdx = i;
+                });
+
+                if(qText && options.length >= 2 && correctIdx !== -1) {
+                    questions.push({
+                        id: index + 1,
+                        question: qText,
+                        options: options,
+                        correctAnswerIndex: correctIdx
+                    });
+                }
+            });
+
+            const finalData = {
+                title: title,
+                description: document.getElementById('quizDesc').value,
+                difficulty: selectedDifficulty,
+                timing: { start, end },
+                questions: questions
+            };
+
+            console.log("Quiz Ready:", finalData);
+            alert(`Quiz "${title}" published successfully! (${questions.length} valid questions included)`);
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard - QuizMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F3F6FD;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --white: #FFFFFF;
+            --primary-blue: #3B82F6;
+            --sidebar-width: 260px;
+            --border-radius: 16px;
+            
+            /* Podium Colors */
+            --gold: #F59E0B;
+            --gold-light: #FEF3C7;
+            --silver: #94A3B8;
+            --silver-light: #F1F5F9;
+            --bronze: #F97316;
+            --bronze-light: #FFEDD5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--white);
+            height: 100%;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #E2E8F0;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 1.4rem; font-weight: 800; color: var(--text-primary);
+            margin-bottom: 3rem;
+        }
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #A855F7, #EC4899);
+            border-radius: 10px; display: grid; place-items: center; color: white; font-size: 1.2rem;
+        }
+
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 12px;
+            color: var(--text-secondary); font-weight: 600;
+            cursor: pointer; transition: all 0.2s; text-decoration: none;
+        }
+        .nav-item.active {
+            background-color: var(--primary-blue); color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .nav-item:hover:not(.active) { background-color: #F1F5F9; color: var(--text-primary); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Header Area */
+        .lb-header {
+            text-align: center;
+            padding: 2rem 0;
+            background: linear-gradient(180deg, #FFFFFF 0%, #F3F6FD 100%);
+        }
+        .trophy-icon-lg {
+            font-size: 3rem; margin-bottom: 0.5rem;
+            filter: drop-shadow(0 4px 6px rgba(245, 158, 11, 0.3));
+        }
+        .lb-title { font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem; }
+        .lb-subtitle { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem; }
+        
+        .header-stats { display: flex; justify-content: center; gap: 1rem; }
+        .stat-pill {
+            background: white; padding: 6px 16px; border-radius: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);
+            border: 1px solid #E2E8F0;
+        }
+        .stat-val { color: #A855F7; font-weight: 800; margin-right: 4px; }
+        .stat-val.red { color: #EC4899; }
+
+        /* Controls / Filter Bar */
+        .controls-container {
+            max-width: 900px; margin: 0 auto 2rem; padding: 0 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .time-tabs {
+            background: white; padding: 4px; border-radius: 12px;
+            display: flex; box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        }
+        .tab-btn {
+            padding: 8px 16px; border-radius: 8px; border: none; background: transparent;
+            font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+        }
+        .tab-btn.active { background: #A855F7; color: white; }
+        
+        .search-box {
+            background: white; padding: 8px 16px; border-radius: 12px;
+            display: flex; align-items: center; gap: 8px; border: 1px solid #E2E8F0;
+            width: 250px;
+        }
+        .search-box input { border: none; outline: none; width: 100%; font-size: 0.9rem; }
+
+        /* --- PODIUM SECTION (Animation) --- */
+        .podium-container {
+            display: flex; justify-content: center; align-items: flex-end; gap: 1.5rem;
+            margin-bottom: 3rem; padding: 0 1rem;
+        }
+
+        .podium-card {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            position: relative;
+            transition: transform 0.3s;
+            animation: slideUp 0.8s ease-out;
+            width: 240px;
+        }
+        
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .podium-card:hover { transform: translateY(-10px); }
+
+        .rank-2, .rank-3 { height: 260px; z-index: 1; }
+        .rank-1 { height: 300px; z-index: 2; box-shadow: 0 15px 35px rgba(245, 158, 11, 0.15); border: 2px solid #FEF3C7; }
+
+        .p-avatar-container { position: relative; margin: 0 auto 1rem; width: 80px; height: 80px; }
+        .p-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .p-badge {
+            position: absolute; bottom: 0; right: 0; width: 24px; height: 24px;
+            border-radius: 50%; display: grid; place-items: center; color: white; font-size: 0.75rem; font-weight: 700; border: 2px solid white;
+        }
+        
+        .r1-badge { background: var(--gold); }
+        .r2-badge { background: var(--silver); }
+        .r3-badge { background: var(--bronze); }
+
+        .p-name { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.2rem; }
+        .p-score { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.5rem; }
+        .r1-score { color: var(--gold); }
+        .r2-score { color: var(--silver); }
+        .r3-score { color: var(--bronze); }
+
+        .p-stats { display: flex; justify-content: center; gap: 10px; font-size: 0.8rem; color: var(--text-secondary); }
+        .p-stat-item { display: flex; flex-direction: column; align-items: center; }
+        .p-val { font-weight: 700; color: var(--text-primary); }
+
+        /* --- RANKINGS TABLE --- */
+        .rankings-container {
+            max-width: 900px; margin: 0 auto 4rem; padding: 0 1rem;
+        }
+        .rank-table {
+            width: 100%; border-collapse: separate; border-spacing: 0 8px;
+        }
+        
+        .rank-table th {
+            text-align: left; font-size: 0.8rem; color: var(--text-secondary);
+            font-weight: 600; padding: 0 1rem; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        
+        .rank-row { background: white; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .rank-row:hover { transform: scale(1.01); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .rank-row td { padding: 1rem; border-top: 1px solid #F1F5F9; border-bottom: 1px solid #F1F5F9; }
+        .rank-row td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; border-left: 1px solid #F1F5F9; }
+        .rank-row td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-right: 1px solid #F1F5F9; }
+
+        .rank-num { font-weight: 700; color: var(--text-secondary); text-align: center; width: 40px; }
+        
+        .player-cell { display: flex; align-items: center; gap: 12px; }
+        .table-avatar { width: 36px; height: 36px; border-radius: 50%; background: #E2E8F0; display: grid; place-items: center; font-weight: 700; font-size: 0.8rem; color: #64748B; position: relative;}
+        .status-indicator { position: absolute; bottom: -2px; right: -2px; width: 10px; height: 10px; border: 2px solid white; border-radius: 50%; }
+        .status-online { background: #10B981; }
+        .status-idle { background: #F59E0B; }
+
+        .score-val { font-weight: 800; color: var(--text-primary); }
+        
+        /* Accuracy Bar */
+        .acc-bar-bg { width: 80px; height: 6px; background: #F1F5F9; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px;}
+        .acc-bar-fill { height: 100%; border-radius: 3px; background: #3B82F6; }
+        
+        .trend-up { color: #10B981; font-size: 0.8rem; font-weight: 600; }
+        .trend-down { color: #EF4444; font-size: 0.8rem; font-weight: 600; }
+
+        /* Highlight User Row */
+        .user-row { background: #F3E8FF; border-color: #D8B4FE !important; }
+        .user-row td { border-color: #E9D5FF !important; }
+
+        /* --- FOOTER CTA --- */
+        .footer-cta {
+            background: linear-gradient(135deg, #EC4899 0%, #E11D48 100%);
+            padding: 3rem 1rem;
+            text-align: center;
+            color: white;
+            margin-top: auto;
+        }
+        .cta-badge {
+            background: rgba(255,255,255,0.2); backdrop-filter: blur(4px);
+            padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;
+            display: inline-block; margin-bottom: 1rem;
+        }
+        .cta-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; }
+        .cta-sub { font-size: 0.95rem; opacity: 0.9; margin-bottom: 2rem; }
+        
+        .cta-btn {
+            background: white; color: #E11D48;
+            padding: 12px 32px; border-radius: 50px; border: none;
+            font-weight: 700; font-size: 1rem; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .cta-btn:hover { transform: scale(1.05); }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">Q</div>
+            QuizMaster
+        </div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html" class="nav-item"><span>📊</span> Overview</a></li>
+            <li><a href="quizes.html" class="nav-item"><span>🧩</span> Quizzes</a></li>
+            <li><a href="#" class="nav-item active"><span>🏆</span> Leaderboard</a></li>
+            <li><a href="#" class="nav-item"><span>⚙️</span> Settings</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        <div class="lb-header">
+            <div class="trophy-icon-lg">🏆</div>
+            <h1 class="lb-title">Leaderboard</h1>
+            <p class="lb-subtitle">Compete. Learn. Rise to the top.</p>
+            
+            <div class="header-stats">
+                <div class="stat-pill"><span class="stat-val">1,247</span> Active Players</div>
+                <div class="stat-pill"><span class="stat-val red">5,842</span> Quizzes Taken</div>
+            </div>
+        </div>
+
+        <div class="controls-container">
+            <div class="time-tabs">
+                <button class="tab-btn active">Daily</button>
+                <button class="tab-btn">Weekly</button>
+                <button class="tab-btn">Monthly</button>
+                <button class="tab-btn">All Time</button>
+            </div>
+            
+            <div class="search-box">
+                <span>🔍</span>
+                <input type="text" placeholder="Search username...">
+            </div>
+        </div>
+
+        <div class="podium-container">
+            
+            <div class="podium-card rank-2">
+                <div class="p-avatar-container">
+                    <div class="p-avatar" style="background: #CBD5E1; display: grid; place-items: center; font-weight: 700; color: white;">BM</div>
+                    <div class="p-badge r2-badge">2</div>
+                </div>
+                <div class="p-name">BrainiacMike</div>
+                <div class="p-score r2-score">12,103</div>
+                <div class="p-stats">
+                    <div class="p-stat-item"><span class="p-val">96%</span>Accuracy</div>
+                    <div class="p-stat-item"><span class="p-val">2h 45m</span>Time</div>
+                </div>
+            </div>
+
+            <div class="podium-card rank-1">
+                <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 2rem;">👑</div>
+                <div class="p-avatar-container">
+                    <div class="p-avatar" style="background: #FBBF24; display: grid; place-items: center; font-weight: 700; color: white;">QS</div>
+                    <div class="p-badge r1-badge">1</div>
+                </div>
+                <div class="p-name">QuizMaster_Sarah</div>
+                <div class="p-score r1-score">12,847</div>
+                <div class="p-stats">
+                    <div class="p-stat-item"><span class="p-val">98%</span>Accuracy</div>
+                    <div class="p-stat-item"><span class="p-val">2h 15m</span>Time</div>
+                </div>
+            </div>
+
+            <div class="podium-card rank-3">
+                <div class="p-avatar-container">
+                    <div class="p-avatar" style="background: #FB923C; display: grid; place-items: center; font-weight: 700; color: white;">EG</div>
+                    <div class="p-badge r3-badge">3</div>
+                </div>
+                <div class="p-name">Emma_TheGenius</div>
+                <div class="p-score r3-score">11,876</div>
+                <div class="p-stats">
+                    <div class="p-stat-item"><span class="p-val">95%</span>Accuracy</div>
+                    <div class="p-stat-item"><span class="p-val">3h 10m</span>Time</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="rankings-container">
+            <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Rankings</h3>
+            <table class="rank-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Score</th>
+                        <th>Accuracy</th>
+                        <th>Time</th>
+                        <th>Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+                    <tr class="rank-row user-row">
+                        <td class="rank-num">4</td>
+                        <td>
+                            <div class="player-cell">
+                                <div class="table-avatar" style="background:#A855F7; color:white;">AJ
+                                    <div class="status-indicator status-online"></div>
+                                </div>
+                                <span style="font-weight: 700; color: #7E22CE;">Alex_Warrior (You)</span>
+                            </div>
+                        </td>
+                        <td class="score-val">10,542</td>
+                        <td>
+                            <div class="acc-bar-bg"><div class="acc-bar-fill" style="width: 92%;"></div></div>
+                            <span style="font-size: 0.8rem; font-weight: 600;">92%</span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">2h 30m</td>
+                        <td class="trend-up">--</td>
+                    </tr>
+
+                    <tr class="rank-row">
+                        <td class="rank-num">5</td>
+                        <td>
+                            <div class="player-cell">
+                                <div class="table-avatar">JS
+                                    <div class="status-indicator status-idle"></div>
+                                </div>
+                                <span>James_Scholar</span>
+                            </div>
+                        </td>
+                        <td class="score-val">10,234</td>
+                        <td>
+                            <div class="acc-bar-bg"><div class="acc-bar-fill" style="width: 86%;"></div></div>
+                            <span style="font-size: 0.8rem; font-weight: 600;">86%</span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">2h 55m</td>
+                        <td class="trend-up">▲ 2</td>
+                    </tr>
+
+                    <tr class="rank-row">
+                        <td class="rank-num">6</td>
+                        <td>
+                            <div class="player-cell">
+                                <div class="table-avatar" style="background: #EC4899; color: white;">OS</div>
+                                <span>Olivia_Smart</span>
+                            </div>
+                        </td>
+                        <td class="score-val">9,876</td>
+                        <td>
+                            <div class="acc-bar-bg"><div class="acc-bar-fill" style="width: 91%;"></div></div>
+                            <span style="font-size: 0.8rem; font-weight: 600;">91%</span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">3h 20m</td>
+                        <td class="trend-down">▼ 1</td>
+                    </tr>
+
+                     <tr class="rank-row">
+                        <td class="rank-num">7</td>
+                        <td>
+                            <div class="player-cell">
+                                <div class="table-avatar" style="background: #3B82F6; color: white;">DP</div>
+                                <span>Daniel_Pro</span>
+                            </div>
+                        </td>
+                        <td class="score-val">9,654</td>
+                        <td>
+                            <div class="acc-bar-bg"><div class="acc-bar-fill" style="width: 83%;"></div></div>
+                            <span style="font-size: 0.8rem; font-weight: 600;">83%</span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">2h 40m</td>
+                        <td class="trend-up">▲ 1</td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer-cta">
+            <span class="cta-badge">🚀 Ready to climb higher?</span>
+            <h2 class="cta-title">Take another quiz to climb the leaderboard!</h2>
+            <p class="cta-sub">Every question answered brings you closer to the top. Challenge yourself and earn your place among the best!</p>
+            <button class="cta-btn">Start Quiz <span>→</span></button>
+        </div>
+
+    </main>
+
+</body>
+</html>
