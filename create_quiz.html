@@ -438,9 +438,14 @@
             };
 
             console.log("Quiz Ready:", finalData);
-            alert(`Quiz "${title}" published successfully! (${questions.length} valid questions included)`);
+            // Note: The actual Firebase publishing is handled by faculty.js
+            // which overrides this function when initialized
+            alert(`Quiz "${title}" ready! (${questions.length} valid questions included)`);
         }
 
     </script>
+    
+    <!-- Firebase Integration - IMPORTANT: This must be loaded after the script above -->
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
