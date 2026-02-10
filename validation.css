@@ -1,0 +1,240 @@
+/* ==============================================
+   VALIDATION & UI ENHANCEMENTS
+   ============================================== */
+
+/* Validation Error Styles */
+.glass-input.error,
+input.error {
+    border: 2px solid #EF4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+    background: rgba(239, 68, 68, 0.05) !important;
+}
+
+.error-message {
+    color: #EF4444;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+    display: block;
+    animation: slideDown 0.2s ease-out;
+    font-weight: 500;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Password Strength Indicator */
+.password-strength {
+    margin-top: 0.75rem;
+}
+
+.password-strength .strength-bars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0.5rem;
+}
+
+.password-strength .strength-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(229, 231, 235, 0.3);
+    border-radius: 2px;
+    transition: all 0.3s ease;
+}
+
+.password-strength .strength-text {
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+/* Strength Colors */
+.strength-weak .strength-text { color: #EF4444; }
+.strength-medium .strength-text { color: #F59E0B; }
+.strength-strong .strength-text { color: #10B981; }
+
+.strength-weak .strength-bar:nth-child(1) { background: #EF4444; }
+.strength-medium .strength-bar:nth-child(1),
+.strength-medium .strength-bar:nth-child(2) { background: #F59E0B; }
+.strength-strong .strength-bar { background: #10B981; }
+
+/* Loading Overlay */
+#loadingOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+#loadingOverlay.show {
+    display: flex;
+}
+
+.loading-content {
+    background: white;
+    padding: 2.5rem 3.5rem;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    animation: scaleIn 0.3s ease-out;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.spinner {
+    width: 56px;
+    height: 56px;
+    border: 5px solid #E5E7EB;
+    border-top-color: #3B82F6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 1.25rem;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-content p {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1E293B;
+    margin: 0;
+}
+
+/* Toast Notifications */
+.toast-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #10B981;
+    color: white;
+    padding: 1rem 1.75rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+    z-index: 10000;
+    font-weight: 600;
+    font-size: 0.95rem;
+    animation: slideInRight 0.3s ease-out;
+    max-width: 400px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.toast-notification.success { background: #10B981; }
+.toast-notification.error { background: #EF4444; }
+.toast-notification.warning { background: #F59E0B; }
+.toast-notification.info { background: #3B82F6; }
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.toast-notification.slide-out {
+    animation: slideOutRight 0.3s ease-in forwards;
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}
+
+/* Button Loading State */
+.btn-loading {
+    pointer-events: none;
+    opacity: 0.7;
+    position: relative;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin-left: -8px;
+    margin-top: -8px;
+    border: 2px solid white;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+/* Form Focus States */
+.glass-input:focus {
+    outline: none;
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Disabled State */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Success State */
+.glass-input.success {
+    border: 2px solid #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+/* Responsive Adjustments */
+@media (max-width: 640px) {
+    .toast-notification {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+        font-size: 0.875rem;
+        padding: 0.875rem 1.25rem;
+    }
+    
+    .loading-content {
+        padding: 2rem 2.5rem;
+    }
+    
+    .spinner {
+        width: 48px;
+        height: 48px;
+    }
+}

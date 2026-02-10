@@ -428,7 +428,111 @@
     </main>
 
     <!-- Firebase Integration -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module">
+        import { auth, db, onAuthStateChanged, doc, getDoc } from './js/firebase-config.js';
+        import { getLeaderboard } from './js/api.js';
+        import { showLoading, hideLoading, showToast } from './js/api.js';
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            await loadLeaderboard();
+        });
+
+        async function loadLeaderboard() {
+            try {
+                showLoading('Loading leaderboard...');
+                
+                const result = await getLeaderboard({ type: 'global', limit: 50 });
+                
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+
+                const leaders = result.data.leaderboard;
+                
+                // Update podium
+                if (leaders.length >= 3) {
+                    updatePodium(leaders.slice(0, 3));
+                }
+
+                // Update leaderboard list
+                const listContainer = document.querySelector('.leaderboard-list');
+                if (listContainer && leaders.length > 0) {
+                    listContainer.innerHTML = '';
+                    
+                    leaders.forEach((leader, index) => {
+                        const isCurrentUser = leader.uid === currentUser.uid;
+                        const row = createLeaderRow(leader, index + 1, isCurrentUser);
+                        listContainer.appendChild(row);
+                    });
+                }
+
+                hideLoading();
+            } catch (error) {
+                console.error('Error loading leaderboard:', error);
+                hideLoading();
+                showToast('Failed to load leaderboard', 'error');
+            }
+        }
+
+        function updatePodium(topThree) {
+            const podiums = document.querySelectorAll('.podium-box');
+            const order = [1, 0, 2]; // 2nd, 1st, 3rd
+
+            order.forEach((index, position) => {
+                if (topThree[index] && podiums[position]) {
+                    const leader = topThree[index];
+                    const avatar = podiums[position].querySelector('.avatar-circle');
+                    const name = podiums[position].querySelector('.podium-name');
+                    const points = podiums[position].querySelector('.podium-points');
+
+                    if (avatar) avatar.textContent = leader.name.charAt(0).toUpperCase();
+                    if (name) name.textContent = leader.name;
+                    if (points) points.textContent = `${leader.totalPoints} pts`;
+                }
+            });
+        }
+
+        function createLeaderRow(leader, rank, isCurrentUser) {
+            const row = document.createElement('div');
+            row.className = `leader-row ${isCurrentUser ? 'highlight-row' : ''}`;
+            
+            const medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '';
+            
+            row.innerHTML = `
+                <div class="rank-col">${medal || `#${rank}`}</div>
+                <div class="avatar-col" style="background: ${isCurrentUser ? 'var(--primary-blue)' : '#94A3B8'};">
+                    ${leader.name.charAt(0).toUpperCase()}
+                </div>
+                <div class="name-col">
+                    ${leader.name}${isCurrentUser ? ' (You)' : ''}
+                </div>
+                <div class="quizzes-col">${leader.quizzesTaken || 0}</div>
+                <div class="points-col">${leader.totalPoints || 0}</div>
+            `;
+
+            return row;
+        }
+
+        // Handle CTA button
+        document.querySelector('.cta-btn')?.addEventListener('click', () => {
+            window.location.href = 'quizes.html';
+        });
+
+        // Add highlight style
+        if (!document.getElementById('leaderboardStyles')) {
+            const style = document.createElement('style');
+            style.id = 'leaderboardStyles';
+            style.textContent = `.highlight-row { background: #EFF6FF !important; border-left: 4px solid var(--primary-blue) !important; font-weight: 600 !important; }`;
+            document.head.appendChild(style);
+        }
+    </script>
 
 </body>
 </html>

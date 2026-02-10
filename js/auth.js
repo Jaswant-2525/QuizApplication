@@ -3,13 +3,15 @@
  * AUTHENTICATION MODULE - auth.js
  * ========================================
  * 
- * Handles all authentication logic for QuizVerse:
+ * Handles all authentication logic for QuizMaster:
  * - User Sign Up (with role selection: Student/Faculty)
  * - User Login (with role-based redirect)
  * - User Logout
  * - Auth State Protection (checkAuth function)
+ * - Email & Password Validation
+ * - User Profile Management
  * 
- * Firebase v9+ Modular SDK
+ * Firebase v9+ Modular SDK with Cloud Functions Integration
  */
 
 import { 
@@ -24,8 +26,26 @@ import {
     doc, 
     setDoc, 
     getDoc,
-    Timestamp
+    updateDoc,
+    Timestamp,
+    serverTimestamp
 } from './firebase-config.js';
+
+import { 
+    validateSignupForm, 
+    validateLoginForm, 
+    showError, 
+    clearAllErrors,
+    showPasswordStrength,
+    validatePassword 
+} from './validation.js';
+
+import { 
+    showLoading, 
+    hideLoading, 
+    showToast,
+    registerFaculty 
+} from './api.js';
 
 // ============================================
 // 📝 SIGN UP FUNCTION
@@ -34,6 +54,7 @@ import {
 /**
  * Register a new user with email, password, and role
  * Creates an auth user and a corresponding Firestore document
+ * Handles validation, error messages, and user feedback
  * 
  * @param {string} email - User's email address
  * @param {string} password - User's password (min 8 chars)
@@ -43,49 +64,91 @@ import {
  */
 export const signUpUser = async (email, password, name, role) => {
     try {
-        // Validate inputs
-        if (!email || !password || !name || !role) {
-            throw new Error("All fields are required");
-        }
+        showLoading('Creating your account...');
         
-        if (password.length < 8) {
-            throw new Error("Password must be at least 8 characters");
-        }
+        // Validate all inputs
+        const formData = { email, password, confirmPassword: password, name, role };
+        const validation = validateSignupForm(formData);
         
-        if (!['student', 'faculty'].includes(role.toLowerCase())) {
-            throw new Error("Role must be 'student' or 'faculty'");
+        if (!validation.valid) {
+            const firstError = Object.values(validation.errors)[0];
+            throw new Error(firstError);
         }
 
         // Create authentication user
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
+        // Determine initial status (faculty needs approval)
+        const status = role.toLowerCase() === 'faculty' ? 'pending' : 'active';
+
         // Create user profile document in Firestore
         const userDocRef = doc(db, "users", user.uid);
         const userData = {
             uid: user.uid,
-            email: email,
-            name: name,
+            email: email.toLowerCase(),
+            name: name.trim(),
             role: role.toLowerCase(),
+            status: status,
+            profilePicture: null,
+            institution: null,
+            bio: null,
+            totalPoints: 0,
             stats: {
                 quizzesTaken: 0,
+                quizzesCreated: 0,
                 avgScore: 0,
-                points: 0
+                totalPoints: 0,
+                streak: 0,
+                rank: null
             },
-            createdAt: Timestamp.now()
+            preferences: {
+                emailNotifications: true,
+                theme: 'light'
+            },
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            lastLoginAt: serverTimestamp()
         };
 
         await setDoc(userDocRef, userData);
 
         console.log("✅ User registered successfully:", user.uid);
+        hideLoading();
         
-        // Redirect based on role
-        redirectByRole(role.toLowerCase());
+        // Show appropriate message based on role
+        if (role.toLowerCase() === 'faculty') {
+            showToast('Account created! Waiting for admin approval.', 'info');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 2000);
+        } else {
+            showToast('Account created successfully! Redirecting...', 'success');
+            setTimeout(() => {
+                redirectByRole(role.toLowerCase());
+            }, 1500);
+        }
 
         return { user, userData };
 
     } catch (error) {
-        console.error("❌ Sign up error:", error.message);
+        hideLoading();
+        console.error("❌ Sign up error:", error);
+        
+        // User-friendly error messages
+        let errorMessage = error.message;
+        
+        if (error.code === 'auth/email-already-in-use') {
+            errorMessage = 'This email is already registered. Please login instead.';
+        } else if (error.code === 'auth/invalid-email') {
+            errorMessage = 'Please enter a valid email address.';
+        } else if (error.code === 'auth/weak-password') {
+            errorMessage = 'Password is too weak. Use at least 8 characters.';
+        } else if (error.code === 'auth/network-request-failed') {
+            errorMessage = 'Network error. Please check your internet connection.';
+        }
+        
+        showToast(errorMessage, 'error');
         throw error;
     }
 };
@@ -97,6 +160,7 @@ export const signUpUser = async (email, password, name, role) => {
 /**
  * Login user with email and password
  * Fetches user profile and redirects based on role
+ * Handles validation, status checks, and proper error messages
  * 
  * @param {string} email - User's email address
  * @param {string} password - User's password
@@ -104,13 +168,19 @@ export const signUpUser = async (email, password, name, role) => {
  */
 export const loginUser = async (email, password) => {
     try {
+        showLoading('Signing you in...');
+        
         // Validate inputs
-        if (!email || !password) {
-            throw new Error("Email and password are required");
+        const formData = { email, password };
+        const validation = validateLoginForm(formData);
+        
+        if (!validation.valid) {
+            const firstError = Object.values(validation.errors)[0];
+            throw new Error(firstError);
         }
 
         // Sign in with Firebase Auth
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, email.toLowerCase(), password);
         const user = userCredential.user;
 
         // Fetch user profile from Firestore
@@ -119,19 +189,62 @@ export const loginUser = async (email, password) => {
 
         if (!userSnap.exists()) {
             // User exists in Auth but not in Firestore (edge case)
+            await signOut(auth);
             throw new Error("User profile not found. Please contact support.");
         }
 
         const userData = userSnap.data();
+        
+        // Check user status
+        if (userData.status === 'suspended') {
+            await signOut(auth);
+            throw new Error("Your account has been suspended. Please contact support.");
+        }
+        
+        if (userData.status === 'pending' && userData.role === 'faculty') {
+            await signOut(auth);
+            throw new Error("Your account is pending admin approval. Please wait for approval.");
+        }
+        
+        // Update last login timestamp
+        await updateDoc(userDocRef, {
+            lastLoginAt: serverTimestamp()
+        });
+        
         console.log("✅ User logged in successfully:", user.uid, "Role:", userData.role);
-
-        // Redirect based on role
-        redirectByRole(userData.role);
+        
+        hideLoading();
+        showToast(`Welcome back, ${userData.name}!`, 'success');
+        
+        // Redirect based on role after short delay
+        setTimeout(() => {
+            redirectByRole(userData.role);
+        }, 1000);
 
         return { user, userData };
 
     } catch (error) {
-        console.error("❌ Login error:", error.message);
+        hideLoading();
+        console.error("❌ Login error:", error);
+        
+        // User-friendly error messages
+        let errorMessage = error.message;
+        
+        if (error.code === 'auth/user-not-found') {
+            errorMessage = 'No account found with this email. Please sign up.';
+        } else if (error.code === 'auth/wrong-password') {
+            errorMessage = 'Incorrect password. Please try again.';
+        } else if (error.code === 'auth/invalid-email') {
+            errorMessage = 'Please enter a valid email address.';
+        } else if (error.code === 'auth/user-disabled') {
+            errorMessage = 'This account has been disabled. Please contact support.';
+        } else if (error.code === 'auth/too-many-requests') {
+            errorMessage = 'Too many failed attempts. Please try again later.';
+        } else if (error.code === 'auth/network-request-failed') {
+            errorMessage = 'Network error. Please check your internet connection.';
+        }
+        
+        showToast(errorMessage, 'error');
         throw error;
     }
 };
@@ -142,11 +255,14 @@ export const loginUser = async (email, password) => {
 
 /**
  * Sign in with Google (creates user profile if first time)
+ * Handles both new and existing users with proper validation
  * @param {string} defaultRole - Default role for new users ('student' or 'faculty')
  * @returns {Promise<Object>} User object with profile
  */
 export const signInWithGoogle = async (defaultRole = 'student') => {
     try {
+        showLoading('Signing in with Google...');
+        
         const result = await signInWithPopup(auth, googleProvider);
         const user = result.user;
 
@@ -158,33 +274,101 @@ export const signInWithGoogle = async (defaultRole = 'student') => {
 
         if (!userSnap.exists()) {
             // First time Google sign-in - create profile
+            const status = defaultRole.toLowerCase() === 'faculty' ? 'pending' : 'active';
+            
             userData = {
                 uid: user.uid,
                 email: user.email,
                 name: user.displayName || 'Google User',
+                profilePicture: user.photoURL,
                 role: defaultRole.toLowerCase(),
+                status: status,
+                institution: null,
+                bio: null,
+                totalPoints: 0,
                 stats: {
                     quizzesTaken: 0,
+                    quizzesCreated: 0,
                     avgScore: 0,
-                    points: 0
+                    totalPoints: 0,
+                    streak: 0,
+                    rank: null
                 },
-                createdAt: Timestamp.now()
+                preferences: {
+                    emailNotifications: true,
+                    theme: 'light'
+                },
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                lastLoginAt: serverTimestamp()
             };
+            
             await setDoc(userDocRef, userData);
             console.log("✅ New Google user profile created");
+            
+            hideLoading();
+            
+            if (defaultRole.toLowerCase() === 'faculty') {
+                showToast('Account created! Waiting for admin approval.', 'info');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+                return;
+            }
         } else {
             userData = userSnap.data();
+            
+            // Check user status
+            if (userData.status === 'suspended') {
+                await signOut(auth);
+                hideLoading();
+                showToast('Your account has been suspended. Please contact support.', 'error');
+                throw new Error("Account suspended");
+            }
+            
+            if (userData.status === 'pending' && userData.role === 'faculty') {
+                await signOut(auth);
+                hideLoading();
+                showToast('Your account is pending admin approval.', 'warning');
+                throw new Error("Account pending approval");
+            }
+            
+            // Update last login
+            await updateDoc(userDocRef, {
+                lastLoginAt: serverTimestamp()
+            });
         }
 
         console.log("✅ Google sign-in successful:", user.uid);
-        redirectByRole(userData.role);
+        hideLoading();
+        showToast(`Welcome, ${userData.name}!`, 'success');
+        
+        setTimeout(() => {
+            redirectByRole(userData.role);
+        }, 1000);
 
         return { user, userData };
 
     } catch (error) {
-        console.error("❌ Google sign-in error:", error.message);
+        hideLoading();
+        console.error("❌ Google sign-in error:", error);
+        
+        let errorMessage = 'Google sign-in failed. Please try again.';
+        if (error.code === 'auth/popup-closed-by-user') {
+            errorMessage = 'Sign-in cancelled.';
+        } else if (error.code === 'auth/network-request-failed') {
+            errorMessage = 'Network error. Please check your connection.';
+        }
+        
+        showToast(errorMessage, 'error');
         throw error;
     }
+};
+
+/**
+ * Wrapper for Google login (for convenience)
+ */
+export const loginWithGoogle = () => signInWithGoogle('student');
 };
 
 // ============================================

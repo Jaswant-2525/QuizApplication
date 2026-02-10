@@ -6,6 +6,7 @@
     <title>QuizVerse - Sign Up</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="validation.css">
 </head>
 <body>
 
@@ -52,7 +53,7 @@
                     <option value="student">🎓 Student</option>
                     <option value="faculty">👨‍🏫 Faculty</option>
                 </select>
-                <label for="role" class="floating-label" style="top: -10px; font-size: 0.75rem; opacity: 1;">I am a...</label>
+                <label for="role" class="floating-label" style = "top: -10px; font-size: 0.75rem; opacity: 1;">I am a...</label>
             </div>
 
             <button type="submit" class="submit-btn">
@@ -68,6 +69,75 @@
     </div>
 
     <!-- Firebase Integration -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module">
+        import { signUpUser, loginWithGoogle } from './js/auth.js';
+        import { clearAllErrors, showError, showPasswordStrength, validatePassword, validateEmail, validatePasswordMatch, validateName } from './js/validation.js';
+
+        // Handle signup form submission
+        const signupForm = document.getElementById('signupForm');
+        if (signupForm) {
+            signupForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearAllErrors(signupForm);
+
+                const name = document.getElementById('fullname').value.trim();
+                const email = document.getElementById('email').value.trim();
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirm_password').value;
+                const role = document.getElementById('role').value;
+
+                try {
+                    await signUpUser(email, password, name, role);
+                } catch (error) {
+                    console.error('Signup failed:', error);
+                }
+            });
+        }
+
+        // Real-time password strength indicator
+        const passwordInput = document.getElementById('password');
+        if (passwordInput) {
+            passwordInput.addEventListener('input', function() {
+                const result = validatePassword(this.value);
+                if (this.value.length > 0) {
+                    showPasswordStrength(this, result.strength);
+                }
+            });
+        }
+
+        // Real-time password match validation
+        const confirmPasswordInput = document.getElementById('confirm_password');
+        if (confirmPasswordInput) {
+            confirmPasswordInput.addEventListener('blur', function() {
+                const password = document.getElementById('password').value;
+                const result = validatePasswordMatch(password, this.value);
+                if (!result.valid && this.value) {
+                    showError(this, result.error);
+                }
+            });
+        }
+
+        // Real-time email validation
+        const emailInput = document.getElementById('email');
+        if (emailInput) {
+            emailInput.addEventListener('blur', function() {
+                const result = validateEmail(this.value);
+                if (!result.valid && this.value) {
+                    showError(this, result.error);
+                }
+            });
+        }
+
+        // Real-time name validation
+        const nameInput = document.getElementById('fullname');
+        if (nameInput) {
+            nameInput.addEventListener('blur', function() {
+                const result = validateName(this.value);
+                if (!result.valid && this.value) {
+                    showError(this, result.error);
+                }
+            });
+        }
+    </script>
 </body>
 </html>

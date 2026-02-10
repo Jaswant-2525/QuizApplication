@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Not Found - QuizMaster</title>
+    <link rel="stylesheet" href="home.css">
+    <style>
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            padding: 20px;
+        }
+        .error-code {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #4a90e2;
+            margin: 0;
+        }
+        .error-message {
+            font-size: 1.5rem;
+            margin: 20px 0;
+            color: #333;
+        }
+        .error-description {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .home-btn {
+            background: #4a90e2;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .home-btn:hover {
+            background: #357abd;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <h1 class="error-code">404</h1>
+        <h2 class="error-message">Page Not Found</h2>
+        <p class="error-description">The page you're looking for doesn't exist or has been moved.</p>
+        <a href="/home.html" class="home-btn">Go to Home</a>
+    </div>
+</body>
+</html>

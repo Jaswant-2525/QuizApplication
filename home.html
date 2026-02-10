@@ -6,6 +6,7 @@
     <title>QUIZMASTER - Challenge Yourself</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="validation.css">
 </head>
 <body>
 
@@ -120,6 +121,29 @@
             </div>
         </div>
     </section>
+
+    <!-- Firebase Auth Check -->
+    <script type="module">
+        import { auth, onAuthStateChanged, doc, getDoc, db } from './js/firebase-config.js';
+
+        // Check if user is already logged in
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is logged in, redirect to dashboard
+                const userDoc = await getDoc(doc(db, 'users', user.uid));
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    
+                    // Redirect based on role
+                    if (userData.role === 'faculty') {
+                        window.location.href = 'faculty_dashboard.html';
+                    } else if (userData.role === 'student') {
+                        window.location.href = 'dashboard.html';
+                    }
+                }
+            }
+        });
+    </script>
 
 </body>
 </html>

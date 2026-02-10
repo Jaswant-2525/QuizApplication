@@ -1,0 +1,66 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function hasRole(role) {
+      return request.auth.token.role == role;
+    }
+    
+    function isStudent() {
+      return hasRole('student');
+    }
+    
+    function isFaculty() {
+      return hasRole('faculty');
+    }
+    
+    function isAdmin() {
+      return hasRole('admin');
+    }
+    
+    // Quiz images (questions with images)
+    match /quizImages/{quizId}/{imageId} {
+      allow read: if isAuthenticated();
+      allow write: if isFaculty() || isAdmin();
+    }
+    
+    // Profile pictures
+    match /profilePictures/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+    
+    // Exported results (PDF/Excel)
+    match /exports/{fileName} {
+      allow read: if isFaculty() || isAdmin();
+      allow write: if false; // Only Cloud Functions
+    }
+    
+    // Proctoring snapshots
+    match /proctoring/{sessionId}/{snapshotId} {
+      allow read: if isFaculty() || isAdmin();
+      allow write: if isStudent();
+    }
+    
+    // Institution logos
+    match /institutions/{institutionId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Default deny all
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

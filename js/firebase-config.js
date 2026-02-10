@@ -42,14 +42,15 @@ import {
 // ============================================
 // 🔧 FIREBASE PROJECT CONFIGURATION
 // ============================================
-// TODO: Replace with your Firebase project credentials
+// Replace with your Firebase project credentials from Firebase Console
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyADpO2T9Hd8Sbhu0brfq8qHFDY_T-U4-7s",
+  authDomain: "quizwebapplication-3ce43.firebaseapp.com",
+  projectId: "quizwebapplication-3ce43",
+  storageBucket: "quizwebapplication-3ce43.firebasestorage.app",
+  messagingSenderId: "1014629189194",
+  appId: "1:1014629189194:web:e51f2eeb2b308ba19e88b3",
+  measurementId: "G-7C11WB8BBD"
 };
 
 // ============================================

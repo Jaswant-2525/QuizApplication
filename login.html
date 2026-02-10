@@ -6,6 +6,7 @@
     <title>QuizVerse - Login</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="validation.css">
 </head>
 <body>
 
@@ -69,6 +70,47 @@
     </div>
 
     <!-- Firebase Integration -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module">
+        import { loginUser, loginWithGoogle } from './js/auth.js';
+        import { clearAllErrors, showError } from './js/validation.js';
+
+        // Handle login form submission
+        const loginForm = document.getElementById('loginForm');
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAllErrors(loginForm);
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            try {
+                await loginUser(email, password);
+            } catch (error) {
+                // Errors are handled in loginUser function
+                console.error('Login failed:', error);
+            }
+        });
+
+        // Handle Google login
+        document.getElementById('googleLoginBtn')?.addEventListener('click', async () => {
+            try {
+                await loginWithGoogle();
+            } catch (error) {
+                console.error('Google login failed:', error);
+            }
+        });
+
+        // Real-time email validation
+        document.getElementById('email').addEventListener('blur', function() {
+            import('./js/validation.js').then(({ validateEmail, showError, clearError }) => {
+                const result = validateEmail(this.value);
+                if (!result.valid && this.value) {
+                    showError(this, result.error);
+                } else {
+                    clearError(this);
+                }
+            });
+        });
+    </script>
 </body>
 </html>

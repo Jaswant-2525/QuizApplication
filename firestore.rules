@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // HELPER FUNCTIONS
+    // ============================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRole(role) {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+    
+    function isStudent() {
+      return hasRole('student');
+    }
+    
+    function isFaculty() {
+      return hasRole('faculty');
+    }
+    
+    function isAdmin() {
+      return hasRole('admin');
+    }
+    
+    function isActive() {
+      return isAuthenticated() &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    
+    // ============================================
+    // USERS COLLECTION
+    // ============================================
+    
+    match /users/{userId} {
+      // Anyone authenticated can read their own profile
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can update their own profile (except role and status)
+      allow update: if isOwner(userId) &&
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid']);
+      
+      // Only admins can create users (via backend)
+      allow create: if false; // Use Cloud Functions
+      
+      // Only admins can delete users
+      allow delete: if isAdmin();
+    }
+    
+    // ============================================
+    // QUIZZES COLLECTION
+    // ============================================
+    
+    match /quizzes/{quizId} {
+      // Anyone can read published quizzes
+      allow read: if resource.data.isPublished || 
+                    resource.data.createdBy == request.auth.uid ||
+                    isAdmin();
+      
+      // Only faculty can create quizzes
+      allow create: if isFaculty() && isActive();
+      
+      // Only the creator or admin can update
+      allow update: if (resource.data.createdBy == request.auth.uid && isFaculty()) ||
+                      isAdmin();
+      
+      // Only the creator or admin can delete (soft delete via functions preferred)
+      allow delete: if (resource.data.createdBy == request.auth.uid && isFaculty()) ||
+                      isAdmin();
+      
+      // Questions subcollection
+      match /questions/{questionId} {
+        // Students can read questions only for published quizzes
+        allow read: if get(/databases/$(database)/documents/quizzes/$(quizId)).data.isPublished ||
+                      get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid ||
+                      isAdmin();
+        
+        // Only quiz creator can write questions
+        allow write: if get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid &&
+                       isFaculty();
+      }
+    }
+    
+    // ============================================
+    // SUBMISSIONS COLLECTION
+    // ============================================
+    
+    match /submissions/{submissionId} {
+      // Students can read their own submissions
+      // Faculty can read submissions for their quizzes
+      // Admins can read all
+      allow read: if resource.data.studentId == request.auth.uid ||
+                    resource.data.createdBy == request.auth.uid ||
+                    isAdmin();
+      
+      // Only students can create submissions (via Cloud Functions preferred)
+      allow create: if isStudent() && 
+                      request.resource.data.studentId == request.auth.uid;
+      
+      // Only faculty (quiz creator) or admin can update (for manual grading)
+      allow update: if (resource.data.createdBy == request.auth.uid && isFaculty()) ||
+                      isAdmin();
+      
+      // No deletions
+      allow delete: if false;
+    }
+    
+    // ============================================
+    // QUIZ SESSIONS COLLECTION
+    // ============================================
+    
+    match /quizSessions/{sessionId} {
+      // Only the student who owns the session can read/write
+      allow read, write: if resource.data.studentId == request.auth.uid ||
+                           isAdmin();
+    }
+    
+    // ============================================
+    // QUESTION BANK COLLECTION
+    // ============================================
+    
+    match /questionBank/{questionId} {
+      // Faculty can read questions they created or public ones
+      allow read: if isFaculty() &&
+                    (resource.data.createdBy == request.auth.uid ||
+                     resource.data.public == true);
+      
+      // Faculty can create questions
+      allow create: if isFaculty() &&
+                      request.resource.data.createdBy == request.auth.uid;
+      
+      // Faculty can update their own questions
+      allow update: if isFaculty() &&
+                      resource.data.createdBy == request.auth.uid;
+      
+      // Faculty can delete their own questions
+      allow delete: if isFaculty() &&
+                      resource.data.createdBy == request.auth.uid;
+    }
+    
+    // ============================================
+    // NOTIFICATIONS COLLECTION
+    // ============================================
+    
+    match /notifications/{notificationId} {
+      // Users can read their own notifications
+      allow read: if resource.data.recipientId == request.auth.uid;
+      
+      // Users can update their own notifications (mark as read)
+      allow update: if resource.data.recipientId == request.auth.uid &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+      
+      // Only backend can create notifications
+      allow create: if false;
+      
+      // Users can delete their own notifications
+      allow delete: if resource.data.recipientId == request.auth.uid;
+    }
+    
+    // ============================================
+    // INSTITUTIONS COLLECTION
+    // ============================================
+    
+    match /institutions/{institutionId} {
+      // Anyone authenticated can read institutions
+      allow read: if isAuthenticated();
+      
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ============================================
+    // ANNOUNCEMENTS COLLECTION
+    // ============================================
+    
+    match /announcements/{announcementId} {
+      // Anyone authenticated can read active announcements
+      allow read: if isAuthenticated() && resource.data.status == 'active';
+      
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ============================================
+    // ADMIN LOGS COLLECTION
+    // ============================================
+    
+    match /adminLogs/{logId} {
+      // Only admins can read logs
+      allow read: if isAdmin();
+      
+      // No direct writes (only via Cloud Functions)
+      allow write: if false;
+    }
+    
+    // ============================================
+    // PROCTORING SNAPSHOTS COLLECTION
+    // ============================================
+    
+    match /proctoringSnapshots/{snapshotId} {
+      // Students can create snapshots for their sessions
+      allow create: if isStudent() &&
+                      request.resource.data.studentId == request.auth.uid;
+      
+      // Faculty can read snapshots for their quizzes
+      allow read: if isFaculty() || isAdmin();
+      
+      // No updates or deletes
+      allow update, delete: if false;
+    }
+    
+    // ============================================
+    // RATE LIMITS COLLECTION (Internal Use)
+    // ============================================
+    
+    match /rateLimits/{limitId} {
+      allow read, write: if false; // Only Cloud Functions
+    }
+    
+    // ============================================
+    // DEFAULT DENY
+    // ============================================
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
