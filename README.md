@@ -334,7 +334,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ### Get Help
 
-- 📧 **Email:** support@quizmaster.com
+- 📧 **Email:** jaswantraj150@gmail.com
 - 💬 **Discord:** [Join our community](#)
 - 🐛 **Issues:** [GitHub Issues](https://github.com/your-repo/issues)
 - 📚 **Documentation:** [Full Docs](./docs/README.md)
